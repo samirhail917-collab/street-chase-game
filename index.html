@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Street Chase Game</title><style>
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:#0a0f1e;color:#fff;text-align:center;padding:18px}
+h1{margin:4px}canvas{background:#20242c;border:3px solid #ffd84d;border-radius:14px;max-width:96vw;height:auto;box-shadow:0 20px 50px #000}
+button{background:#ffd84d;border:0;border-radius:999px;padding:11px 26px;font-weight:800;cursor:pointer;font-size:1rem}
+kbd{background:#222b45;border:1px solid #4a5a8a;border-bottom-width:3px;border-radius:6px;padding:1px 7px}
+</style></head><body>
+<h1>🏎️ Street Chase</h1>
+<p>Drive with <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> · Nitro <kbd>SHIFT</kbd> · Handbrake <kbd>SPACE</kbd> · Avoid traffic, chase the score! Open source MIT.</p>
+<canvas id="game" width="480" height="620"></canvas><p><button id="start">Start / Restart</button></p>
+<script>
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const keys={};let player,traffic,score,speed,roadOffset,playing,frame;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='r')reset()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function reset(){player={x:215,y:500,w:50,h:86};traffic=[];score=0;speed=4;roadOffset=0;playing=true;frame=0}
+function spawn(){const lane=[90,190,290,380][Math.floor(Math.random()*4)];
+ traffic.push({x:lane,y:-110,w:50,h:86,c:['#00d4ff','#ff5ca8','#7CFC00','#ff8c00','#b18cff'][Math.floor(Math.random()*5)],passed:false})}
+function car(x,y,w,h,colour,isPlayer){ctx.fillStyle='#111';[[-6,10],[w-8,10],[-6,h-28],[w-8,h-28]].forEach(p=>ctx.fillRect(x+p[0],y+p[1],14,20));
+ ctx.fillStyle=colour;ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill();
+ ctx.fillStyle='#bfe9ff';ctx.fillRect(x+8,y+(isPlayer?24:44),w-16,20);
+ ctx.fillStyle=isPlayer?'#fff6a5':'#ff4040';ctx.fillRect(x+5,y+(isPlayer?2:h-8),10,6);ctx.fillRect(x+w-15,y+(isPlayer?2:h-8),10,6);
+ if(isPlayer&&(keys['shift'])){ctx.fillStyle='#00d4ff';ctx.beginPath();ctx.moveTo(x+10,y+h);ctx.lineTo(x+18,y+h+34+Math.random()*18);ctx.lineTo(x+26,y+h);ctx.fill();
+ ctx.beginPath();ctx.moveTo(x+28,y+h);ctx.lineTo(x+36,y+h+34+Math.random()*18);ctx.lineTo(x+44,y+h);ctx.fill()}}
+function update(){if(!playing)return;frame++;
+ const nitro=keys['shift'],brake=keys[' '];
+ let target=brake?2.2:nitro?10:5.2;if(keys['arrowup']||keys['w'])target+=1.6;if(keys['arrowdown']||keys['s'])target-=2;
+ speed+=(target-speed)*.045;const steer=brake?7.5:5.2;
+ if(keys['arrowleft']||keys['a'])player.x-=steer;if(keys['arrowright']||keys['d'])player.x+=steer;
+ player.x=Math.max(58,Math.min(372,player.x));roadOffset=(roadOffset+speed*2)%64;score+=speed*.12;
+ if(frame%Math.max(34,72-Math.floor(score/140))===0)spawn();
+ traffic.forEach(t=>{t.y+=speed*1.55;if(!t.passed&&t.y>player.y+90){t.passed=true;score+=50}
+  if(Math.abs(t.x-player.x)<44&&Math.abs(t.y-player.y)<78)playing=false});
+ traffic=traffic.filter(t=>t.y<700)}
+function draw(){ctx.fillStyle='#17351f';ctx.fillRect(0,0,480,620);
+ ctx.fillStyle='#2b2f36';ctx.fillRect(55,0,370,620);ctx.fillStyle='#ffd84d';ctx.fillRect(55,0,5,620);ctx.fillRect(420,0,5,620);
+ ctx.fillStyle='#fff';for(let lane=1;lane<4;lane++)for(let y=-64;y<620;y+=64)ctx.fillRect(55+lane*92.5-3,y+roadOffset,6,34);
+ traffic.forEach(t=>car(t.x,t.y,t.w,t.h,t.c,false));car(player.x,player.y,player.w,player.h,'#e8252c',true);
+ ctx.fillStyle='#000a';ctx.fillRect(12,12,196,64);ctx.fillStyle='#fff';ctx.font='bold 22px Arial';ctx.textAlign='left';
+ ctx.fillText('Score '+Math.floor(score),24,40);ctx.font='16px Arial';ctx.fillText(Math.round(speed*18)+' km/h'+(keys['shift']?'  NITRO!':keys[' ']?'  HANDBRAKE':''),24,64);
+ if(!playing){ctx.fillStyle='#000c';ctx.fillRect(0,240,480,150);ctx.fillStyle='#ffd84d';ctx.font='bold 42px Arial';ctx.textAlign='center';
+ ctx.fillText('CRASHED!',240,300);ctx.fillStyle='#fff';ctx.font='20px Arial';ctx.fillText('Final score '+Math.floor(score)+' - press R or Start',240,340)}}
+function loop(){update();draw();requestAnimationFrame(loop)}
+document.getElementById('start').onclick=reset;reset();loop();
+</script></body></html>
